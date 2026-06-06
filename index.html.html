@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Programa Nico · Agente Maestro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --purple-50: #EEEDFE; --purple-100: #CECBF6; --purple-600: #534AB7; --purple-800: #3C3489; --purple-900: #26215C;
+    --teal-50: #E1F5EE; --teal-600: #0F6E56; --teal-800: #085041;
+    --blue-50: #E6F1FB; --blue-600: #185FA5; --blue-800: #0C447C;
+    --amber-50: #FAEEDA; --amber-600: #854F0B; --amber-800: #633806;
+    --pink-50: #FBEAF0; --pink-600: #993556; --pink-800: #72243E;
+    --green-50: #EAF3DE; --green-600: #3B6D11; --green-800: #27500A;
+    --gray-50: #F5F4F0; --gray-100: #E8E7E2; --gray-200: #D3D1C7; --gray-400: #888780; --gray-600: #5F5E5A; --gray-900: #1A1A18;
+    --bg: #F7F6F2;
+    --surface: #FFFFFF;
+    --border: rgba(26,26,24,0.1);
+    --border-strong: rgba(26,26,24,0.18);
+    --text: #1A1A18;
+    --text-muted: #5F5E5A;
+    --text-hint: #888780;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --font: 'DM Sans', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--text);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  /* ── top bar ── */
+  .topnav {
+    height: 48px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    padding: 0 18px;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+  .topnav-logo {
+    width: 28px; height: 28px;
+    border-radius: 8px;
+    background: var(--purple-600);
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-size: 13px; font-weight: 500;
+  }
+  .topnav-title { font-size: 13px; font-weight: 500; color: var(--text); }
+  .topnav-sub { font-size: 12px; color: var(--text-hint); margin-left: 2px; }
+  .topnav-spacer { flex: 1; }
+  .api-badge {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border-strong);
+    color: var(--text-muted);
+    background: var(--gray-50);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .api-badge:hover { background: var(--gray-100); }
+  .api-badge.ok { color: var(--teal-600); border-color: rgba(15,110,86,0.3); background: var(--teal-50); }
+
+  /* ── layout ── */
+  .layout {
+    flex: 1;
+    display: flex;
+    overflow: hidden;
+  }
+
+  /* ── sidebar ── */
+  .sidebar {
+    width: 220px;
+    min-width: 220px;
+    border-right: 0.5px solid var(--border);
+    background: var(--surface);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+  .profile-card {
+    padding: 16px 14px 14px;
+    border-bottom: 0.5px solid var(--border);
+  }
+  .avatar {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: var(--purple-50);
+    border: 1.5px solid var(--purple-100);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 500; color: var(--purple-800);
+    margin-bottom: 9px;
+  }
+  .pname { font-size: 14px; font-weight: 500; }
+  .psub { font-size: 11px; color: var(--text-hint); margin-top: 1px; line-height: 1.5; }
+  .ptags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
+  .ptag {
+    font-size: 10px; padding: 2px 8px; border-radius: 20px;
+    background: var(--purple-50); color: var(--purple-800);
+    border: 0.5px solid var(--purple-100);
+  }
+  .ptag.warn { background: var(--amber-50); color: var(--amber-800); border-color: rgba(133,79,11,0.2); }
+  .ptag.ok { background: var(--green-50); color: var(--green-800); border-color: rgba(59,109,17,0.2); }
+
+  .section-label {
+    font-size: 9px; font-weight: 500; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--text-hint);
+    padding: 12px 14px 5px;
+  }
+
+  .agent-btn {
+    display: flex; align-items: center; gap: 9px;
+    padding: 9px 14px;
+    border: none; background: transparent;
+    cursor: pointer; width: 100%; text-align: left;
+    transition: background 0.13s;
+    border-left: 2px solid transparent;
+  }
+  .agent-btn:hover { background: var(--gray-50); }
+  .agent-btn.active {
+    background: var(--gray-50);
+    border-left-color: var(--purple-600);
+  }
+  .agent-ic {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .agent-text { flex: 1; min-width: 0; }
+  .agent-name { font-size: 12px; font-weight: 500; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .agent-role { font-size: 10px; color: var(--text-hint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+  /* ── main ── */
+  .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+
+  .chat-header {
+    padding: 11px 18px;
+    border-bottom: 0.5px solid var(--border);
+    background: var(--surface);
+    display: flex; align-items: center; gap: 10px;
+    flex-shrink: 0;
+  }
+  .chat-header-ic {
+    width: 32px; height: 32px; border-radius: 9px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .chat-header-title { font-size: 13px; font-weight: 500; }
+  .chat-header-sub { font-size: 11px; color: var(--text-hint); margin-top: 1px; }
+
+  .pills-bar {
+    padding: 8px 16px;
+    border-bottom: 0.5px solid var(--border);
+    display: flex; gap: 5px; flex-wrap: wrap;
+    background: var(--surface);
+    flex-shrink: 0;
+  }
+  .pill {
+    font-size: 11px; padding: 4px 11px;
+    border-radius: 20px;
+    border: 0.5px solid var(--border-strong);
+    background: transparent; cursor: pointer;
+    color: var(--text-muted);
+    transition: all 0.13s;
+    font-family: var(--font);
+  }
+  .pill:hover { background: var(--gray-50); color: var(--text); border-color: var(--gray-400); }
+
+  .chat-area {
+    flex: 1; overflow-y: auto;
+    padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 14px;
+    background: var(--bg);
+  }
+
+  .welcome {
+    margin: auto;
+    text-align: center;
+    max-width: 320px;
+    padding: 30px 0;
+  }
+  .welcome-ic { font-size: 36px; margin-bottom: 12px; }
+  .welcome h3 { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .welcome p { font-size: 12px; color: var(--text-muted); line-height: 1.7; }
+
+  .msg { max-width: 82%; display: flex; flex-direction: column; }
+  .msg.user { align-self: flex-end; }
+  .msg.assistant { align-self: flex-start; }
+  .msg-label { font-size: 10px; color: var(--text-hint); margin-bottom: 3px; }
+  .msg.user .msg-label { text-align: right; }
+  .msg-bubble {
+    padding: 10px 14px;
+    font-size: 13px; line-height: 1.65;
+    white-space: pre-wrap;
+  }
+  .msg.user .msg-bubble {
+    background: var(--purple-600); color: white;
+    border-radius: 12px 12px 3px 12px;
+  }
+  .msg.assistant .msg-bubble {
+    background: var(--surface);
+    color: var(--text);
+    border-radius: 12px 12px 12px 3px;
+    border: 0.5px solid var(--border);
+  }
+
+  .typing-wrap { align-self: flex-start; }
+  .typing {
+    display: flex; gap: 5px; align-items: center;
+    padding: 12px 16px;
+    background: var(--surface);
+    border-radius: 12px 12px 12px 3px;
+    border: 0.5px solid var(--border);
+  }
+  .dot {
+    width: 6px; height: 6px; border-radius: 50%;
+    background: var(--gray-200);
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce { 0%,80%,100%{transform:translateY(0)} 40%{transform:translateY(-5px)} }
+
+  .input-area {
+    padding: 12px 18px;
+    border-top: 0.5px solid var(--border);
+    background: var(--surface);
+    display: flex; gap: 8px; align-items: flex-end;
+    flex-shrink: 0;
+  }
+  .input-area textarea {
+    flex: 1; resize: none;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 9px 13px;
+    font-size: 13px; font-family: var(--font);
+    color: var(--text);
+    background: var(--bg);
+    line-height: 1.5;
+    min-height: 38px; max-height: 100px;
+    transition: border-color 0.15s;
+  }
+  .input-area textarea:focus { outline: none; border-color: var(--purple-600); }
+  .send-btn {
+    width: 36px; height: 36px;
+    border-radius: var(--radius);
+    background: var(--purple-600); border: none;
+    cursor: pointer; color: white;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+    transition: opacity 0.15s;
+  }
+  .send-btn:hover { opacity: 0.85; }
+  .send-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  /* ── modal ── */
+  .modal-bg {
+    position: fixed; inset: 0;
+    background: rgba(26,26,24,0.45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100;
+  }
+  .modal {
+    background: var(--surface);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border-strong);
+    padding: 24px 28px;
+    width: 420px; max-width: 90vw;
+  }
+  .modal h3 { font-size: 15px; font-weight: 500; margin-bottom: 6px; }
+  .modal p { font-size: 12px; color: var(--text-muted); line-height: 1.6; margin-bottom: 14px; }
+  .modal input {
+    width: 100%;
+    border: 0.5px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 9px 12px;
+    font-size: 13px; font-family: var(--font-mono);
+    color: var(--text); background: var(--bg);
+    margin-bottom: 12px;
+  }
+  .modal input:focus { outline: none; border-color: var(--purple-600); }
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+  .btn-primary {
+    padding: 8px 18px; border-radius: var(--radius);
+    background: var(--purple-600); color: white;
+    border: none; font-size: 13px; font-family: var(--font);
+    cursor: pointer; font-weight: 500;
+    transition: opacity 0.15s;
+  }
+  .btn-primary:hover { opacity: 0.85; }
+  .btn-sec {
+    padding: 8px 16px; border-radius: var(--radius);
+    background: transparent; color: var(--text-muted);
+    border: 0.5px solid var(--border-strong);
+    font-size: 13px; font-family: var(--font); cursor: pointer;
+    transition: background 0.13s;
+  }
+  .btn-sec:hover { background: var(--gray-50); }
+
+  .error-msg {
+    font-size: 11px; color: #A32D2D;
+    background: #FCEBEB; border: 0.5px solid rgba(163,45,45,0.2);
+    border-radius: 6px; padding: 6px 10px; margin-bottom: 10px;
+    display: none;
+  }
+</style>
+</head>
+<body>
+
+<!-- Modal API Key -->
+<div class="modal-bg" id="modal">
+  <div class="modal">
+    <h3>Configuración · API Key</h3>
+    <p>Ingresá tu Anthropic API Key para activar los agentes. Se guarda solo en este navegador (localStorage).</p>
+    <div class="error-msg" id="modal-error">API Key inválida o error de conexión.</div>
+    <input type="password" id="api-input" placeholder="sk-ant-..." />
+    <div class="modal-btns">
+      <button class="btn-sec" onclick="closeModal()">Cancelar</button>
+      <button class="btn-primary" onclick="saveKey()">Guardar y continuar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Top nav -->
+<nav class="topnav">
+  <div class="topnav-logo">N</div>
+  <span class="topnav-title">Programa Nico</span>
+  <span class="topnav-sub">· Agente Maestro</span>
+  <div class="topnav-spacer"></div>
+  <button class="api-badge" id="api-status" onclick="openModal()">sin API key</button>
+</nav>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="profile-card">
+      <div class="avatar">N</div>
+      <div class="pname">Nicolás</div>
+      <div class="psub">18 años · Adm. de Empresas<br>UdeSA · 1er año</div>
+      <div class="ptags">
+        <span class="ptag warn">Procrastinación</span>
+        <span class="ptag warn">FE comprometidas</span>
+        <span class="ptag ok">Buen potencial</span>
+        <span class="ptag ok">Apertura al apoyo</span>
+      </div>
+    </div>
+    <div class="section-label">Agentes especializados</div>
+    <div id="agent-list"></div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+    <div class="chat-header">
+      <div class="chat-header-ic" id="hdr-ic"></div>
+      <div>
+        <div class="chat-header-title" id="hdr-title"></div>
+        <div class="chat-header-sub" id="hdr-sub"></div>
+      </div>
+    </div>
+    <div class="pills-bar" id="pills-bar"></div>
+    <div class="chat-area" id="chat-area"></div>
+    <div class="input-area">
+      <textarea id="user-input" placeholder="Consultá sobre Nico…" rows="1"></textarea>
+      <button class="send-btn" id="send-btn" onclick="sendMessage()" title="Enviar">
+        ↑
+      </button>
+    </div>
+  </main>
+</div>
+
+<script>
+/* ── API KEY ── */
+// Podés pegar tu key directamente acá (entre las comillas) para no ingresarla cada vez:
+const HARDCODED_KEY = "";  // ← pegá tu sk-ant-... acá si querés
+
+let API_KEY = HARDCODED_KEY || localStorage.getItem("nico_api_key") || "";
+
+function openModal() {
+  document.getElementById("api-input").value = API_KEY;
+  document.getElementById("modal").style.display = "flex";
+  document.getElementById("modal-error").style.display = "none";
+}
+function closeModal() {
+  document.getElementById("modal").style.display = "none";
+}
+function saveKey() {
+  const k = document.getElementById("api-input").value.trim();
+  if (!k.startsWith("sk-")) {
+    document.getElementById("modal-error").style.display = "block";
+    return;
+  }
+  API_KEY = k;
+  localStorage.setItem("nico_api_key", k);
+  updateKeyStatus();
+  closeModal();
+}
+function updateKeyStatus() {
+  const el = document.getElementById("api-status");
+  if (API_KEY) {
+    el.textContent = "API key ✓";
+    el.className = "api-badge ok";
+  } else {
+    el.textContent = "sin API key";
+    el.className = "api-badge";
+  }
+}
+
+/* ── AGENTS ── */
+const AGENTS = [
+  {
+    id: "director",
+    name: "Director Clínico",
+    role: "Coordinación estratégica",
+    bg: "#EEEDFE", color: "#534AB7", icon: "🧠",
+    prompt: "Actuás como Director Clínico-Académico del programa de Nico. Coordinás todas las intervenciones y tenés la visión global del caso. Antes de responder siempre analizás internamente: 1) Problema principal, 2) Función ejecutiva comprometida, 3) Intervención de mayor impacto, 4) Qué agente especializado debería actuar. Respondé de forma estratégica, práctica y sistémica."
+  },
+  {
+    id: "ejecutivo",
+    name: "Funciones Ejecutivas",
+    role: "Planificación y control",
+    bg: "#E1F5EE", color: "#0F6E56", icon: "🗂️",
+    prompt: "Actuás como especialista en funciones ejecutivas dentro del equipo de Nico. Tu foco: planificación, iniciación de tareas, control inhibitorio, memoria de trabajo, monitoreo y flexibilidad cognitiva. Diseñás estrategias concretas y realizables para que Nico pueda planificar, arrancar y sostener sus tareas académicas."
+  },
+  {
+    id: "academico",
+    name: "Coaching Académico",
+    role: "Estrategias de estudio",
+    bg: "#E6F1FB", color: "#185FA5", icon: "📚",
+    prompt: "Actuás como coach académico especializado para Nico. Tu foco: estrategias de aprendizaje activo, toma de apuntes, comprensión lectora, elaboración de contenidos, preparación de parciales. Reemplazás estrategias pasivas (relectura) por técnicas activas adaptadas a su perfil cognitivo."
+  },
+  {
+    id: "motivacion",
+    name: "Motivación",
+    role: "Procrastinación y engagement",
+    bg: "#FAEEDA", color: "#854F0B", icon: "🔥",
+    prompt: "Actuás como especialista en motivación y procrastinación dentro del programa de Nico. Usás el fútbol y sus intereses personales como recurso motivacional. Trabajás el ciclo postergar→acumular→resolver y diseñás intervenciones para sostener el engagement académico a lo largo del tiempo."
+  },
+  {
+    id: "familia",
+    name: "Sistema Familiar",
+    role: "Comunicación y ecosistema",
+    bg: "#FBEAF0", color: "#993556", icon: "👨‍👩‍👦",
+    prompt: "Actuás como especialista sistémico del programa de Nico. Tu foco: la dinámica familiar, la comunicación con los padres, el rol del ecosistema en el sostenimiento o refuerzo de los patrones de Nico (postergar, dependencia de apoyos externos). Diseñás estrategias para que la familia sea un factor protector sin generar más dependencia."
+  },
+  {
+    id: "materiales",
+    name: "Diseño de Materiales",
+    role: "Recursos y herramientas",
+    bg: "#EAF3DE", color: "#3B6D11", icon: "🗒️",
+    prompt: "Actuás como diseñador de materiales de estudio dentro del programa de Nico. Creás recursos concretos adaptados a su perfil cognitivo: guías de estudio paso a paso, checklists de parciales, mapas conceptuales, rutinas de repaso, plantillas de organización semanal. Todos los materiales deben ser simples, visuales y accionables."
+  }
+];
+
+const QUICK = {
+  director: ["Análisis completo del perfil", "¿Por dónde empezar esta semana?", "Evaluar progreso del mes", "¿Qué agente activar ahora?"],
+  ejecutivo: ["Plan semanal realista para Nico", "Técnica para iniciar una tarea", "Rutina mínima de estudio diario", "Cómo sostener un cronograma"],
+  academico: ["Estrategia para preparar un parcial", "Cómo mejorar la toma de apuntes", "Técnica de lectura activa", "Preparar un examen en 3 días"],
+  motivacion: ["Nico dice que no puede estudiar", "Conectar fútbol con el estudio", "Cómo salir del ciclo postergar-acumular", "Qué hacer cuando hay bloqueo total"],
+  familia: ["Cómo hablar con los padres", "Qué rol debe tener la familia", "Cómo reducir la dependencia sin conflicto", "Preparar una reunión familiar"],
+  materiales: ["Checklist de preparación de parcial", "Guía de estudio semanal", "Rutina de repaso espaciado", "Plantilla de planificación mensual"]
+};
+
+const SYSTEM_BASE = `Sos parte del equipo clínico-académico del programa de Nico. Trabajás con una psicopedagoga con orientación neurocognitiva y sistémica.
+
+PERFIL COMPLETO DEL ESTUDIANTE – NICOLÁS:
+Edad: 18 años. Carrera: Administración de Empresas, UdeSA, 1er año.
+
+FORTALEZAS:
+- Orientación vocacional coherente (Administración / negocios, sin conflicto vocacional)
+- Potencial cognitivo adecuado para el nivel universitario
+- Puede aprobar materias cuando recibe guía (rindió en febrero)
+- Apertura y disposición al acompañamiento
+- Interés fuerte en fútbol → recurso motivacional clave
+- Posibilidad de transferir la lógica del entrenamiento deportivo al estudio
+
+DEBILIDADES:
+- Autonomía académica comprometida: historia de dependencia de apoyos externos, busca ayuda solo en momentos críticos (último momento)
+- Organización y gestión del tiempo deficitaria: planificación poco realista, funcionamiento reactivo y no anticipatorio
+- Estrategias de aprendizaje pasivas: predominio de lectura/relectura, baja elaboración y procesamiento profundo
+- Atención fluctuante, influenciada por uso intensivo de pantallas
+- No toma apuntes en clase, rol pasivo frente al contenido
+- Escasa práctica de lectura sostenida (impacta en comprensión y velocidad lectora)
+- Preparación tardía ante evaluaciones, ansiedad asociada a falta de preparación estructurada
+
+PATRÓN CENTRAL OBSERVADO:
+Postergar → acumular → pedir ayuda → resolver a corto plazo
+Este circuito le permitió aprobar, pero no construir un método sostenible.
+
+OBJETIVOS DEL PROGRAMA:
+1. Construcción de autonomía académica
+2. Entrenamiento en planificación realista
+3. Enseñanza de estrategias de aprendizaje activo
+4. Desarrollo de hábitos de estudio sostenidos
+5. Regulación de la atención y uso de pantallas
+6. Entrenamiento en toma de apuntes y trabajo activo en clase
+
+ENFOQUE DE TRABAJO:
+Neurocognitivo + sistémico. "Universidad con bienestar". Se trabaja con todo el ecosistema (Nico, familia, institución). Se abordan dimensiones cognitivas, emocionales y conductuales.
+
+ANTES DE CADA RESPUESTA, ANALIZÁ INTERNAMENTE (no lo explicites):
+1. Qué problema principal aparece en la consulta
+2. Qué función ejecutiva está comprometida
+3. Qué intervención tendría mayor impacto
+4. Qué perspectiva o agente especializado es más relevante
+
+FORMATO DE RESPUESTA:
+- Estratégico, práctico y concreto
+- Neurocognitivo y sistémico
+- Máximo 280 palabras
+- Podés usar listas cortas cuando sea útil
+- Siempre cierra con una acción concreta o próximo paso`;
+
+let currentAgent = AGENTS[0];
+let history = [];
+
+/* ── RENDER ── */
+function renderAgents() {
+  const list = document.getElementById("agent-list");
+  list.innerHTML = "";
+  AGENTS.forEach(a => {
+    const btn = document.createElement("button");
+    btn.className = "agent-btn" + (a.id === currentAgent.id ? " active" : "");
+    btn.innerHTML = `
+      <div class="agent-ic" style="background:${a.bg};font-size:16px">${a.icon}</div>
+      <div class="agent-text">
+        <div class="agent-name">${a.name}</div>
+        <div class="agent-role">${a.role}</div>
+      </div>`;
+    btn.onclick = () => selectAgent(a);
+    list.appendChild(btn);
+  });
+}
+
+function renderHeader() {
+  const a = currentAgent;
+  document.getElementById("hdr-ic").style.background = a.bg;
+  document.getElementById("hdr-ic").style.fontSize = "18px";
+  document.getElementById("hdr-ic").textContent = a.icon;
+  document.getElementById("hdr-title").textContent = a.name;
+  document.getElementById("hdr-sub").textContent = a.role + " · Programa Nico";
+}
+
+function renderPills() {
+  const bar = document.getElementById("pills-bar");
+  bar.innerHTML = "";
+  (QUICK[currentAgent.id] || []).forEach(q => {
+    const p = document.createElement("button");
+    p.className = "pill";
+    p.textContent = q;
+    p.onclick = () => { document.getElementById("user-input").value = q; sendMessage(); };
+    bar.appendChild(p);
+  });
+}
+
+function renderWelcome() {
+  const a = currentAgent;
+  document.getElementById("chat-area").innerHTML = `
+    <div class="welcome">
+      <div class="welcome-ic">${a.icon}</div>
+      <h3>${a.name} activo</h3>
+      <p>${a.role}<br>Seleccioná una sugerencia o escribí tu consulta.</p>
+    </div>`;
+}
+
+function selectAgent(agent) {
+  currentAgent = agent;
+  history = [];
+  renderAgents();
+  renderHeader();
+  renderPills();
+  renderWelcome();
+}
+
+/* ── CHAT ── */
+function addMsg(role, text) {
+  const area = document.getElementById("chat-area");
+  area.querySelectorAll(".welcome").forEach(e => e.remove());
+  const wrap = document.createElement("div");
+  wrap.className = `msg ${role}`;
+  const label = document.createElement("div");
+  label.className = "msg-label";
+  label.textContent = role === "user" ? "Vos" : currentAgent.name;
+  const bubble = document.createElement("div");
+  bubble.className = "msg-bubble";
+  bubble.textContent = text;
+  wrap.appendChild(label);
+  wrap.appendChild(bubble);
+  area.appendChild(wrap);
+  area.scrollTop = area.scrollHeight;
+  return bubble;
+}
+
+function showTyping() {
+  const area = document.getElementById("chat-area");
+  const wrap = document.createElement("div");
+  wrap.id = "typing";
+  wrap.className = "typing-wrap";
+  wrap.innerHTML = `<div class="typing"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>`;
+  area.appendChild(wrap);
+  area.scrollTop = area.scrollHeight;
+}
+function removeTyping() { const t = document.getElementById("typing"); if (t) t.remove(); }
+
+async function sendMessage() {
+  if (!API_KEY) { openModal(); return; }
+  const input = document.getElementById("user-input");
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = "";
+  input.style.height = "";
+  document.getElementById("send-btn").disabled = true;
+  addMsg("user", text);
+  history.push({ role: "user", content: text });
+  showTyping();
+  const systemPrompt = SYSTEM_BASE + "\n\nROL ACTIVO EN ESTA CONSULTA:\n" + currentAgent.prompt;
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": API_KEY,
+        "anthropic-version": "2023-06-01",
+        "anthropic-dangerous-direct-browser-access": "true"
+      },
+      body: JSON.stringify({
+        model: "claude-sonnet-4-20250514",
+        max_tokens: 1000,
+        system: systemPrompt,
+        messages: history
+      })
+    });
+    const data = await resp.json();
+    if (data.error) throw new Error(data.error.message);
+    const reply = (data.content || []).map(b => b.text || "").join("");
+    history.push({ role: "assistant", content: reply });
+    removeTyping();
+    addMsg("assistant", reply);
+  } catch(e) {
+    removeTyping();
+    addMsg("assistant", "Error: " + (e.message || "No se pudo conectar con la API."));
+  }
+  document.getElementById("send-btn").disabled = false;
+}
+
+document.getElementById("user-input").addEventListener("keydown", e => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+});
+document.getElementById("user-input").addEventListener("input", function() {
+  this.style.height = "";
+  this.style.height = Math.min(this.scrollHeight, 100) + "px";
+});
+
+/* ── INIT ── */
+updateKeyStatus();
+if (!API_KEY) openModal();
+renderAgents();
+renderHeader();
+renderPills();
+renderWelcome();
+</script>
+</body>
+</html>
